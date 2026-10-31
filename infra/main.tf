@@ -121,7 +121,7 @@ resource "databricks_cluster" "single" {
   custom_tags             = { ResourceClass = "SingleNode" }
 }
 
-# This repo as a Git folder in the workspace: write the notebooks there, commit back to GitHub.
+# This repo as a Git folder in the workspace: notebooks are edited there and committed back to GitHub.
 resource "databricks_git_credential" "github" {
   git_provider          = "gitHub"
   git_username          = "Huntsama"
