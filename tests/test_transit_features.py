@@ -18,14 +18,14 @@ KEY = ["stop_id", "line_id", "hour"]
 
 
 def sql_features(slh_path, city_path):
-    features = pytest.importorskip("features")  # needs duckdb (not installed in CI)
+    features = pytest.importorskip("features")  # needs duckdb
     con = features.build(features.connect(), slh_path, city_path)
     return con, con.execute("select * from features").df()
 
 
 def notebook_features(slh_path, city_path):
     """The preprocessing and features of the original notebook (tasks/transit_delay/notebook.py before the
-    pipeline), copied as it was."""
+    pipeline), copied as it was except for the disrupted-day rule, which now only looks at earlier days."""
     slh, city = pd.read_parquet(slh_path), pd.read_parquet(city_path)
     for df in (slh, city):
         df["hour"] = pd.to_datetime(df["hour"], utc=True)
@@ -33,8 +33,9 @@ def notebook_features(slh_path, city_path):
         df["date"], df["hod"], df["dow"] = local.dt.date, local.dt.hour, local.dt.day_of_week
     per_day = slh.groupby("date").agg(hours=("hour", "nunique"), median_excess=("excess_wait_min", "median"))
     full_days = per_day.index[per_day["hours"] >= 20]
-    normal = per_day.loc[full_days, "median_excess"].median()
-    disrupted = [d for d in full_days if per_day.loc[d, "median_excess"] > 3 * max(normal, 0.1)]
+    # normal = median of the earlier full days' medians (the notebook took all days, later ones included)
+    normal = per_day.loc[full_days, "median_excess"].expanding().median().shift(1)
+    disrupted = [d for d in full_days[1:] if per_day.loc[d, "median_excess"] > 3 * max(normal[d], 0.1)]
     slh = slh[slh["date"].isin(full_days)].copy()
     slh["excess_wait_min"] = slh["excess_wait_min"].clip(-30, 30)
     slh["disrupted"] = slh["date"].isin(disrupted)
@@ -137,3 +138,18 @@ def test_changing_the_future_changes_no_feature_of_the_past(tmp_path):
         np.testing.assert_array_equal(before.loc[past, c].values, after.loc[past, c].values)
     # a row's own target is never inside its own history either
     np.testing.assert_array_equal(before["prev_days_same_hod_ewt"].values, after["prev_days_same_hod_ewt"].values)
+
+
+def test_later_days_never_change_which_past_days_are_disrupted(tmp_path):
+    before, _ = synthetic(tmp_path / "a")
+    cut = pd.Timestamp("2026-03-01 23:00") + pd.Timedelta(days=5)
+
+    def slow_last_days(df):  # +4 min on the last 5 days: a median over all days would rise to ~4.5 and unflag day 3
+        return df["excess_wait_min"] + 4.0 * (df.hour >= cut)
+    after, _ = synthetic(tmp_path / "b", slow_last_days)
+    before, after = aligned(before, after)
+    past = before.hour < cut
+    assert sorted(before.loc[before.disrupted, "date"].astype(str).unique()) == ["2026-03-04"]
+    np.testing.assert_array_equal(before.loc[past, "disrupted"].values, after.loc[past, "disrupted"].values)
+    for c in ["prev_hour_ewt", "prev_days_same_hod_ewt", "city_prev_ewt"]:
+        np.testing.assert_array_equal(before.loc[past, c].values, after.loc[past, c].values)

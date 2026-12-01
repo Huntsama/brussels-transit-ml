@@ -51,8 +51,9 @@ def report(bt, folds_info):
         f"; its edge ranges from {gain.min():.1f}% to {gain.max():.1f}%. "
         f"With {len(gain)} fold{'s' if len(gain) > 1 else ''}, the ± is a rough spread, not a confidence interval. "
         "Later folds train on more days, so part of a difference between folds is more history, part is the week "
-        "itself (holidays, disruptions). The disrupted-day flag is decided once on all the data (median rule), so it "
-        "is not a forecast of disruptions; disrupted days stay in the test weeks and are scored like any other day.", ""]
+        "itself (holidays, disruptions). A day is flagged disrupted by comparing its median with the earlier days "
+        "only, so later weeks never change it; it is still not a forecast of disruptions (it needs the whole day), "
+        "and disrupted days stay in the test weeks and are scored like any other day.", ""]
     return "\n".join(lines), gain
 
 

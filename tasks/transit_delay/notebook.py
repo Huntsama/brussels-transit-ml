@@ -89,14 +89,15 @@ save("01_completeness")
 # %% [markdown]
 # **Cleaning rules (in `features.sql`)**
 # - Days with fewer than 20 hours of data are partial (the collector starting up, or today): left out.
-# - A *disrupted day* is one whose median excess wait is more than 3× the normal median. It is real data, so it
+# - A *disrupted day* is one whose median excess wait is more than 3× the normal median, the median of the earlier
+#   full days only (so later data never changes which past days count as disrupted). It is real data, so it
 #   is not deleted, but it is left out of **training** (a model should learn normal service) and reported apart.
 # - Excess waits beyond ±30 min are prediction glitches in STIB's feed (a vehicle cancelled, then reappearing);
 #   they are clipped so one glitch cannot dominate the error.
 
 # %%
 full = per_day[per_day.full_day]
-print("normal daily median excess wait:", round(full["median_excess"].median(), 2), "min")
+print("normal daily median excess wait (earlier days, on the last day):", round(full["normal_median"].iloc[-1], 2), "min")
 print("disrupted days:", [f"{d:%a %d %b}" for d in full.index[full.disrupted]])
 print("partial days left out:", [f"{d:%a %d %b}" for d in per_day.index[~per_day.full_day]])
 n_clip = duckdb.sql(f"select count(*) from {raw} where abs(excess_wait_min) > 30").fetchone()[0]
