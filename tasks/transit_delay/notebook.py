@@ -198,6 +198,8 @@ del test_rows
 #
 # - *Always 0*: trust the timetable.
 # - *Average per stop/line/hour of day*: the mean excess wait of that stop, line and hour over the training days.
+# - *Median per stop/line/hour of day*: the same with the median, which is what minimises MAE. The better of the
+#   two is the bar LightGBM has to clear.
 # - *Same as one hour ago*: this stop/line's excess wait in the previous hour.
 #
 # ## 6. LightGBM (gradient-boosted trees)

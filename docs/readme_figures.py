@@ -111,10 +111,15 @@ def elia(t, theme):
 
 def backtest(t, theme):
     b = pd.read_csv(ROOT / "outputs" / "transit_delay" / "backtest.csv")
+    rules = ["Always 0 (trust the timetable)", "Average per stop/line/hour of day", "Same as one hour ago",
+             "Median per stop/line/hour of day"]
+    best = (b[b.model.isin(rules)].groupby(["fold", "test_start", "test_end"], as_index=False)["mae"].min()
+            .assign(model="Best simple rule"))
+    b = pd.concat([b, best], ignore_index=True)
     b["week"] = pd.to_datetime(b["test_start"]).dt.strftime("%d %b") + " - " + pd.to_datetime(b["test_end"]).dt.strftime("%d %b")
     order = sorted(b["week"].unique(), key=lambda w: pd.to_datetime(w[:6] + " 2026"))
     series = [("Always 0 (trust the timetable)", "Trust the timetable", t["base"], "o"),
-              ("Average per stop/line/hour of day", "Best simple rule", t["ref"], "s"),
+              ("Best simple rule", "Best simple rule", t["ref"], "s"),
               ("LightGBM without air/grid/city features", "LightGBM", t["ours"], "D")]
     fig, ax = plt.subplots(figsize=(9, 0.9 + 0.75 * len(order)))
     for i, w in enumerate(order):

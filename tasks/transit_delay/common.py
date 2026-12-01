@@ -73,17 +73,25 @@ def frames(df, train_days, val_days, test_days):
 
 # --- models ------------------------------------------------------------------------------------------------------
 
-BASELINES = ["Always 0 (trust the timetable)", "Average per stop/line/hour of day", "Same as one hour ago"]
+BASELINES = ["Always 0 (trust the timetable)", "Average per stop/line/hour of day", "Same as one hour ago",
+             "Median per stop/line/hour of day"]
 
 
 def baselines(train, test, target):
-    """The three simple rules of the notebook -> {name: predictions for test}."""
-    hod_mean = train.groupby(["stop_id", "line_id", "hod"], observed=True)[target].mean().rename("p").reset_index()
-    p = test[["stop_id", "line_id", "hod"]].merge(hod_mean, how="left", on=["stop_id", "line_id", "hod"])["p"]
+    """The simple rules -> {name: predictions for test}. The score is MAE, which the median minimises, so the
+    per stop/line/hour rule is given both as a mean and as a median; the better of the rules is the bar to beat."""
+    key = ["stop_id", "line_id", "hod"]
+    fallback = train[target].median()
+
+    def per_key(how):
+        p = train.groupby(key, observed=True)[target].agg(how).rename("p").reset_index()
+        return test[key].merge(p, how="left", on=key)["p"].fillna(fallback).to_numpy(np.float32)
+
     return {
         BASELINES[0]: np.zeros(len(test), dtype=np.float32),
-        BASELINES[1]: p.fillna(train[target].median()).to_numpy(np.float32),
+        BASELINES[1]: per_key("mean"),
         BASELINES[2]: test["prev_hour_ewt"].fillna(0).to_numpy(np.float32),
+        BASELINES[3]: per_key("median"),
     }
 
 
