@@ -2,10 +2,10 @@
 
     uv run python tasks/transit_delay/record_history.py [--min-gain 3]
 
-One row per run: the data snapshot, the standard-split MAE of LightGBM and of the best simple rule, and the
-backtest mean. Exit code 1 when LightGBM is less than --min-gain % better than the best rule on the newest
-backtest week: the weekly retrain then fails and GitHub emails the owner. A model that no longer beats a rule
-should not be presented as the answer.
+One row per accepted run: the data snapshot, the standard-split MAE of LightGBM and of the best simple rule, and
+the backtest mean. When LightGBM is less than --min-gain % better than the best rule on the newest backtest week,
+nothing is appended and the exit code is 1: the weekly retrain then fails before committing anything and GitHub
+emails the owner. A model that no longer beats a rule should not be presented as the answer.
 """
 import argparse
 import csv
@@ -51,6 +51,12 @@ def main():
     meta = json.loads((ROOT / "data" / "transit_delay" / "features.meta.json").read_text())
     row = summarise(metrics, backtest, meta)
 
+    print(json.dumps(row, indent=1))
+    if row["newest_week_gain_pct"] < args.min_gain:
+        print(f"::error::LightGBM is only {row['newest_week_gain_pct']}% better than the best rule on the newest week "
+              f"(minimum {args.min_gain}%); history.csv left unchanged")
+        sys.exit(1)
+
     path = OUT / "history.csv"
     new = not path.exists()
     with path.open("a", newline="") as f:
@@ -58,11 +64,6 @@ def main():
         if new:
             w.writeheader()
         w.writerow(row)
-    print(json.dumps(row, indent=1))
-    if row["newest_week_gain_pct"] < args.min_gain:
-        print(f"::error::LightGBM is only {row['newest_week_gain_pct']}% better than the best rule on the newest week "
-              f"(minimum {args.min_gain}%)")
-        sys.exit(1)
 
 
 if __name__ == "__main__":
