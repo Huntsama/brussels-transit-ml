@@ -1,4 +1,5 @@
 """transit_delay features: the SQL features match the original pandas notebook and never look ahead."""
+import os
 import sys
 from pathlib import Path
 
@@ -18,7 +19,10 @@ KEY = ["stop_id", "line_id", "hour"]
 
 
 def sql_features(slh_path, city_path):
-    features = pytest.importorskip("features")  # needs duckdb
+    if os.environ.get("CI"):  # CI installs duckdb: a missing import there must fail, not skip the leak tests
+        import features
+    else:
+        features = pytest.importorskip("features")
     con = features.build(features.connect(), slh_path, city_path)
     return con, con.execute("select * from features").df()
 
