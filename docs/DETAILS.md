@@ -15,22 +15,25 @@ input, LightGBM does not beat Elia overall (264 vs 259 MW) but does on public ho
 
 ![grid load results](../outputs/grid_load/figures/06_results.png)
 
-**Extra wait at each STIB stop, next hour** (`transit_delay`, 1.66M stop-hours, 10 Oct to 14 Nov 2026). Test on the
-last 8 days (7 to 14 Nov): LightGBM **0.90 min** mean error vs 0.99 for the best rule (average per stop, line and hour),
-**8.5% better**. A rolling backtest on the two most recent weeks gives the same picture: 8.5% and 9.2% better.
-The edge was 11% on the first 18 days of data (1.02 vs 1.15): with more history the simple rule improved more than
-the model did. Air quality, grid and city features still do not help, so the final model leaves them out.
+**Extra wait at each STIB stop, next hour** (`transit_delay`, 2.4M stop-hours, 9 Oct to 30 Nov 2026). Test on the
+last 13 days (17 to 29 Nov): LightGBM **0.942 min** mean error vs 1.005 for the best rule (the median per stop, line
+and hour), **6.2% better**. A rolling backtest on four separate weeks gives the same picture: 5.2 to 7.0% better,
+6.3% on average, and LightGBM wins every week. The simple rule is the median, not the average: the model is trained
+on absolute error, whose best constant is the median, so an average-based rule would be an easier opponent (against
+it the gain looks like 7.9%). The edge was 7.6% on the first 18 days of data (1.018 vs 1.102). Air quality, grid and
+city features still do not help, so the final model leaves them out.
 Details: [`outputs/transit_delay/backtest.md`](../outputs/transit_delay/backtest.md), the 18-day run in
 [`outputs/transit_delay-18days/`](../outputs/transit_delay-18days/).
 
-| Model | MAE (min), 7-14 Nov | backtest, mean of 2 weeks | 18 days (test 23-26 Oct) |
+| Model | MAE (min), 17-29 Nov | backtest, mean of 4 weeks | 18 days (test 23-26 Oct) |
 |---|---|---|---|
-| Same as one hour ago | 1.290 | 1.263 | 1.374 |
-| Always 0 (trust the timetable) | 1.194 | 1.178 | 1.277 |
-| Average per stop/line/hour of day | 0.987 | 0.970 | 1.146 |
-| Neural network (embeddings + MLP) | 0.921 | not run | 1.053 |
-| LightGBM | 0.910 | 0.889 | 1.027 |
-| **LightGBM without air/grid/city features** | **0.903** | **0.885** | **1.018** |
+| Same as one hour ago | 1.356 | 1.303 | 1.374 |
+| Always 0 (trust the timetable) | 1.261 | 1.214 | 1.277 |
+| Average per stop/line/hour of day | 1.023 | 0.990 | 1.146 |
+| Median per stop/line/hour of day | 1.005 | 0.972 | 1.102 |
+| Neural network (embeddings + MLP) | not rerun | not run | 1.053 |
+| LightGBM | 0.947 | 0.910 | 1.027 |
+| **LightGBM without air/grid/city features** | **0.942** | **0.905** | **1.018** |
 
 ![transit delay results](../outputs/transit_delay/figures/09_results.png)
 
@@ -142,7 +145,7 @@ asked). `transit_delay` no longer runs from the notebook alone: clone the repo i
 
 | Task | Question | Data | Status |
 |---|---|---|---|
-| `transit_delay` | How many minutes longer than the timetable will people wait at each stop next hour? | lakehouse, 1.66M stop-hours, 10 Oct-14 Nov 2026 | done: LightGBM 0.903 min MAE vs 0.987 best rule (8.5%); backtest 8.5% and 9.2% |
+| `transit_delay` | How many minutes longer than the timetable will people wait at each stop next hour? | lakehouse, 2.4M stop-hours, 9 Oct-30 Nov 2026 | done: LightGBM 0.942 min MAE vs 1.005 best rule (6.2%); backtest 5.2 to 7.0% over 4 weeks |
 | `grid_load` | Tomorrow's Belgian electricity demand, hour by hour: can we beat Elia's own forecast? | Elia since 2015 + Open-Meteo weather (measured + archived forecasts) | done: with forecast weather, Elia 259 MW MAE; LightGBM 264; LightGBM correcting Elia 241 (7% better) |
 
 ### More projects this data supports (not built yet)

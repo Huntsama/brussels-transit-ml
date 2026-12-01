@@ -23,12 +23,12 @@ not beat Elia overall, but it does on public holidays, where Elia's error jumps.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-backtest-dark.png">
-  <img alt="Per test week, mean absolute error: trust the timetable about 1.18 min, best simple rule 0.97, LightGBM 0.88 to 0.89" src="docs/img/readme-backtest-light.png">
+  <img alt="Per test week, mean absolute error: trust the timetable 1.17 to 1.27 min, best simple rule 0.95 to 1.02, LightGBM 0.88 to 0.95" src="docs/img/readme-backtest-light.png">
 </picture>
 
-For every stop and line, how much longer than the timetable will people wait next hour? On 1.7M stop-hours, LightGBM
-beats the best simple rule (an average per stop, line and hour) by **8.5%**, and by 8.5% and 9.2% on two separate
-test weeks. It retrains every Monday on fresh data; the run fails, and I get an email, if it ever stops beating the
+For every stop and line, how much longer than the timetable will people wait next hour? On 2.4M stop-hours (seven
+weeks), LightGBM beats the best simple rule (the median per stop, line and hour) by **6.2%**, and by 5.2 to 7.0% on
+each of four separate test weeks. It retrains every Monday on fresh data; the run fails, and I get an email, if it ever stops beating the
 rule by 3%. Air quality and grid load add nothing once the daily rhythm is known, so the final model leaves them out.
 
 ## What the data shows
