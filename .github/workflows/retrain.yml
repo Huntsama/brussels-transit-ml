@@ -1,8 +1,9 @@
 name: retrain
 # Weekly: take the newest lakehouse export (published Monday 03:30 UTC by brussels-lakehouse's export workflow),
 # rebuild the features, retrain LightGBM, score it on the standard split and on the rolling backtest, append the
-# result to outputs/transit_delay/history.csv and commit the outputs. Fails (GitHub emails) if LightGBM no longer
-# beats the best simple rule by 3% on the newest week. The neural network is left to manual runs (CPU time).
+# result to outputs/transit_delay/history.csv and commit the outputs. If LightGBM no longer beats the best simple
+# rule by 3% on the newest week the run fails (GitHub emails), nothing is committed, and the outputs are kept as a
+# workflow artifact for a look. The neural network is left to manual runs (CPU time).
 on:
   schedule:
     - cron: "30 6 * * 1"
@@ -34,11 +35,19 @@ jobs:
       - name: record and check
         id: gate
         run: uv run python tasks/transit_delay/record_history.py --min-gain 3
+      - name: keep the outputs of a failed gate
+        if: failure() && steps.gate.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: transit-delay-outputs
+          path: |
+            outputs/transit_delay/*.csv
+            outputs/transit_delay/backtest.md
+            outputs/transit_delay/train_summary.json
+            data/transit_delay/features.meta.json
       - name: redraw the README figures
-        if: always() && steps.gate.outcome != 'skipped'
         run: uv run python docs/readme_figures.py
       - name: commit the outputs
-        if: always() && steps.gate.outcome != 'skipped'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

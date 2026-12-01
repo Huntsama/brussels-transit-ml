@@ -1,7 +1,10 @@
 import importlib.util
+import json
+import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 spec = importlib.util.spec_from_file_location(
     "record_history", Path(__file__).resolve().parents[1] / "tasks" / "transit_delay" / "record_history.py")
@@ -44,3 +47,26 @@ def test_outputs_without_the_median_rule_still_summarise():
     metrics, bt = frames(0.9)
     r = rh.summarise(metrics.drop(MEDIAN), bt[bt.model != MEDIAN], META)
     assert r["best_rule_mae"] == 1.0
+
+
+def run_main(tmp_path, monkeypatch, lgbm_week1):
+    metrics, bt = frames(lgbm_week1)
+    (tmp_path / "data" / "transit_delay").mkdir(parents=True)
+    (tmp_path / "data" / "transit_delay" / "features.meta.json").write_text(json.dumps(META))
+    metrics.rename("mae_min").to_csv(tmp_path / "metrics.csv")
+    bt.to_csv(tmp_path / "backtest.csv", index=False)
+    monkeypatch.setattr(rh, "OUT", tmp_path)
+    monkeypatch.setattr(rh, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["record_history.py", "--min-gain", "3"])
+    rh.main()
+
+
+def test_failed_gate_leaves_history_alone(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit):
+        run_main(tmp_path, monkeypatch, 0.99)  # 1% better: below the 3% gate
+    assert not (tmp_path / "history.csv").exists()
+
+
+def test_passed_gate_appends_one_row(tmp_path, monkeypatch):
+    run_main(tmp_path, monkeypatch, 0.9)
+    assert len(pd.read_csv(tmp_path / "history.csv")) == 1
