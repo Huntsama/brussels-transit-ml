@@ -1,6 +1,6 @@
 {
   "snapshot_id": "5eded49d55e73d3c_2026-10-09T22_2026-11-30T14",
-  "git_commit": "448e6a2",
+  "git_commit": "93251d8",
   "train_days": [
     "2026-10-10",
     "2026-11-14"
@@ -21,8 +21,8 @@
   "models": {
     "LightGBM": {
       "trees": 2000,
-      "fit_seconds": 213,
-      "val_mae": 0.8592660703531468,
+      "fit_seconds": 165,
+      "val_mae": 0.8569533547723844,
       "features": [
         "stop_id",
         "line_id",
@@ -32,6 +32,7 @@
         "scheduled_wait_min",
         "prev_hour_ewt",
         "prev_days_same_hod_ewt",
+        "prev_days_same_hod_median",
         "city_prev_ewt",
         "no2_prev",
         "load_prev"
@@ -39,8 +40,8 @@
     },
     "LightGBM without air/grid/city features": {
       "trees": 2000,
-      "fit_seconds": 199,
-      "val_mae": 0.8575278763827,
+      "fit_seconds": 158,
+      "val_mae": 0.8539976163545987,
       "features": [
         "stop_id",
         "line_id",
@@ -49,7 +50,8 @@
         "dow",
         "scheduled_wait_min",
         "prev_hour_ewt",
-        "prev_days_same_hod_ewt"
+        "prev_days_same_hod_ewt",
+        "prev_days_same_hod_median"
       ]
     }
   },
@@ -57,6 +59,7 @@
   "baselines": [
     "Always 0 (trust the timetable)",
     "Average per stop/line/hour of day",
-    "Same as one hour ago"
+    "Same as one hour ago",
+    "Median per stop/line/hour of day"
   ]
 }
