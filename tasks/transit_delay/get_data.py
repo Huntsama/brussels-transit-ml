@@ -9,7 +9,9 @@ import sys
 
 import duckdb
 
-DB = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Desktop/Projects/brussels-lakehouse/data/lakehouse.duckdb")
+# default: the brussels-lakehouse checkout next to this repo
+DB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "brussels-lakehouse", "data", "lakehouse.duckdb")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "transit_delay")
 os.makedirs(OUT, exist_ok=True)
 
