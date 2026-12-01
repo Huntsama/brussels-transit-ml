@@ -11,12 +11,16 @@ spec.loader.exec_module(rh)
 META = {"snapshot_id": "x", "first_hour_utc": "2026-10-09 22:00:00", "last_hour_utc": "2026-11-15 15:00:00", "input_rows": 10}
 
 
-def frames(lgbm_week1):
-    metrics = pd.Series({rh.MODEL: 0.9, rh.RULES[0]: 1.0, rh.RULES[1]: 1.2, rh.RULES[2]: 1.3})
+MEAN, MEDIAN, ZERO, PREV = rh.RULES
+
+
+def frames(lgbm_week1, mean_rule=1.0, median_rule=1.1):
+    rules = {MEAN: mean_rule, MEDIAN: median_rule, ZERO: 1.2, PREV: 1.3}
+    metrics = pd.Series({rh.MODEL: 0.9, **rules})
     rows = []
     for fold, lg in [(1, lgbm_week1), (2, 0.88)]:
-        rows += [{"fold": fold, "model": rh.MODEL, "mae": lg}, {"fold": fold, "model": rh.RULES[0], "mae": 1.0},
-                 {"fold": fold, "model": rh.RULES[1], "mae": 1.2}, {"fold": fold, "model": rh.RULES[2], "mae": 1.3}]
+        rows += [{"fold": fold, "model": rh.MODEL, "mae": lg}] + [{"fold": fold, "model": k, "mae": v}
+                                                                  for k, v in rules.items()]
     return metrics, pd.DataFrame(rows)
 
 
@@ -29,3 +33,14 @@ def test_gain_against_best_rule():
 def test_newest_week_is_fold_1():
     r = rh.summarise(*frames(0.99), META)
     assert r["newest_week_gain_pct"] == 1.0  # fold 1 = newest week; this is what the gate checks
+
+
+def test_median_rule_counts_when_it_is_better():
+    r = rh.summarise(*frames(0.9, mean_rule=1.1, median_rule=1.0), META)
+    assert r["best_rule_mae"] == 1.0 and r["newest_week_gain_pct"] == 10.0
+
+
+def test_outputs_without_the_median_rule_still_summarise():
+    metrics, bt = frames(0.9)
+    r = rh.summarise(metrics.drop(MEDIAN), bt[bt.model != MEDIAN], META)
+    assert r["best_rule_mae"] == 1.0

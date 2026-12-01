@@ -19,13 +19,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "transit_delay"
 MODEL = "LightGBM without air/grid/city features"
-RULES = ["Average per stop/line/hour of day", "Always 0 (trust the timetable)", "Same as one hour ago"]
+RULES = ["Average per stop/line/hour of day", "Median per stop/line/hour of day", "Always 0 (trust the timetable)",
+         "Same as one hour ago"]
 
 
 def summarise(metrics: pd.Series, backtest: pd.DataFrame, meta: dict) -> dict:
-    best_rule = metrics[RULES].min()
+    best_rule = metrics.reindex(RULES).min()  # older outputs have no median rule; min() skips the gap
     newest = backtest[backtest.fold == backtest.fold.min()].set_index("model")["mae"]
-    week_rule = newest[RULES].min()
+    week_rule = newest.reindex(RULES).min()
     lgbm_bt = backtest[backtest.model == MODEL]["mae"]
     return {
         "run_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
