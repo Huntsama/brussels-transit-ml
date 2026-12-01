@@ -92,7 +92,9 @@ QUALIFY row_number() OVER (PARTITION BY r.datetime ORDER BY fetched_at DESC) = 1
 
 -- MAGIC %md
 -- MAGIC ## Timetable (GTFS)
--- MAGIC Only the newest weekly download is used. `partitionColumns => ''` stops the `date=` folder from clashing with
+-- MAGIC Line colours come from the newest weekly download. Departures use, for each live day, the newest timetable
+-- MAGIC fetched on or before that day: a new GTFS file only covers dates from its own start, so the newest file
+-- MAGIC alone would drop every earlier day. `partitionColumns => ''` stops the `date=` folder from clashing with
 -- MAGIC GTFS's own `date` column in `calendar_dates.txt`.
 
 -- COMMAND ----------
@@ -116,36 +118,30 @@ QUALIFY row_number() OVER (PARTITION BY route_short_name ORDER BY route_id) = 1;
 
 -- COMMAND ----------
 
--- Scheduled departures per stop and line, for the days we have live snapshots of.
+-- Scheduled departures per stop and line, for the days we have live snapshots of. Each day uses the newest
+-- timetable fetched on or before it (the earliest one for days before the first fetch); every join stays
+-- inside one file, so trips, routes and services from different weeks never mix.
 CREATE OR REPLACE TABLE silver.gtfs_departures AS
 WITH
-file AS (SELECT '%date=' || d || '%' AS pattern FROM gtfs_latest),
 routes AS (
-  SELECT * FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/routes.txt',
-    format => 'csv', header => true, inferSchema => false, partitionColumns => '')
-  WHERE _metadata.file_path LIKE (SELECT pattern FROM file)
+  SELECT *, to_date(regexp_extract(_metadata.file_path, 'date=([0-9-]+)', 1)) AS file_d
+  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/routes.txt', format => 'csv', header => true, inferSchema => false, partitionColumns => '')
 ),
 trips AS (
-  SELECT * FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/trips.txt',
-    format => 'csv', header => true, inferSchema => false, partitionColumns => '')
-  WHERE _metadata.file_path LIKE (SELECT pattern FROM file)
+  SELECT *, to_date(regexp_extract(_metadata.file_path, 'date=([0-9-]+)', 1)) AS file_d
+  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/trips.txt', format => 'csv', header => true, inferSchema => false, partitionColumns => '')
 ),
 stop_times AS (
-  SELECT trip_id, stop_id, departure_time
-  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/stop_times.txt',
-    format => 'csv', header => true, inferSchema => false, partitionColumns => '')
-  WHERE _metadata.file_path LIKE (SELECT pattern FROM file)
+  SELECT trip_id, stop_id, departure_time, to_date(regexp_extract(_metadata.file_path, 'date=([0-9-]+)', 1)) AS file_d
+  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/stop_times.txt', format => 'csv', header => true, inferSchema => false, partitionColumns => '')
 ),
 calendar AS (
-  SELECT * FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/calendar.txt',
-    format => 'csv', header => true, inferSchema => false, partitionColumns => '')
-  WHERE _metadata.file_path LIKE (SELECT pattern FROM file)
+  SELECT *, to_date(regexp_extract(_metadata.file_path, 'date=([0-9-]+)', 1)) AS file_d
+  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/calendar.txt', format => 'csv', header => true, inferSchema => false, partitionColumns => '')
 ),
 calendar_dates AS (
-  SELECT service_id, to_date(`date`, 'yyyyMMdd') AS d, exception_type
-  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/calendar_dates.txt',
-    format => 'csv', header => true, inferSchema => false, partitionColumns => '')
-  WHERE _metadata.file_path LIKE (SELECT pattern FROM file)
+  SELECT service_id, to_date(`date`, 'yyyyMMdd') AS d, exception_type, to_date(regexp_extract(_metadata.file_path, 'date=([0-9-]+)', 1)) AS file_d
+  FROM read_files('abfss://bronze@belakehouselake.dfs.core.windows.net/gtfs/*/calendar_dates.txt', format => 'csv', header => true, inferSchema => false, partitionColumns => '')
 ),
 -- Trips after midnight belong to the previous service day, so include the day before too.
 days AS (
@@ -155,19 +151,30 @@ days AS (
     SELECT date_sub(to_date(from_utc_timestamp(fetched_at, 'Europe/Brussels')), 1) FROM silver.stib_waiting
   )
 ),
+files AS (SELECT DISTINCT file_d FROM routes),
+day_file AS (
+  SELECT days.d,
+         coalesce(max(files.file_d) FILTER (WHERE files.file_d <= days.d), min(files.file_d)) AS file_d
+  FROM days CROSS JOIN files
+  GROUP BY days.d
+),
 active AS (
   (
-    SELECT c.service_id, days.d
+    SELECT c.service_id, df.d, df.file_d
     FROM calendar c
-    JOIN days ON days.d BETWEEN to_date(c.start_date, 'yyyyMMdd') AND to_date(c.end_date, 'yyyyMMdd')
+    JOIN day_file df ON df.file_d = c.file_d
+      AND df.d BETWEEN to_date(c.start_date, 'yyyyMMdd') AND to_date(c.end_date, 'yyyyMMdd')
     -- dayofweek: 1 = Sunday
     WHERE element_at(array(c.sunday, c.monday, c.tuesday, c.wednesday, c.thursday, c.friday, c.saturday),
-                     dayofweek(days.d)) = '1'
+                     dayofweek(df.d)) = '1'
     UNION
-    SELECT service_id, d FROM calendar_dates WHERE exception_type = '1' AND d IN (SELECT d FROM days)
+    SELECT cd.service_id, cd.d, cd.file_d
+    FROM calendar_dates cd
+    JOIN day_file df ON df.file_d = cd.file_d AND df.d = cd.d
+    WHERE cd.exception_type = '1'
   )
   EXCEPT
-  SELECT service_id, d FROM calendar_dates WHERE exception_type = '2'
+  SELECT service_id, d, file_d FROM calendar_dates WHERE exception_type = '2'
 )
 SELECT
   st.stop_id,
@@ -180,9 +187,9 @@ SELECT
     + int(split_part(st.departure_time, ':', 2)) * 60
     + int(split_part(st.departure_time, ':', 3))), 'Europe/Brussels') AS scheduled_departure
 FROM stop_times st
-JOIN trips t USING (trip_id)
-JOIN routes r ON r.route_id = t.route_id
-JOIN active a ON a.service_id = t.service_id;
+JOIN trips t ON t.trip_id = st.trip_id AND t.file_d = st.file_d
+JOIN routes r ON r.route_id = t.route_id AND r.file_d = t.file_d
+JOIN active a ON a.service_id = t.service_id AND a.file_d = t.file_d;
 
 -- COMMAND ----------
 
