@@ -11,18 +11,22 @@ select stop_id, line_id, mode, hour, scheduled_wait_min, excess_wait_min,
        isodow(((hour at time zone 'UTC') at time zone 'Europe/Brussels')) - 1   as dow
 from slh_raw;
 
--- days with fewer than 20 hours of data are partial (the collector starting up, today); a day is disrupted when
--- its median excess wait is more than 3x the normal one (the median of the full days' medians, at least 0.1 min).
--- Medians on the raw values, before clipping, as in the notebook.
+-- days with fewer than 20 hours of data are partial (the collector starting up, today); a full day is disrupted when
+-- its median excess wait is more than 3x the normal one: the median of the medians of the EARLIER full days, at
+-- least 0.1 min. Only earlier days, so a later week can never change which past days count as disrupted; the first
+-- full day has nothing to compare with and is never flagged. Medians on the raw values, before clipping.
 create or replace temp table per_day as
 with d as (
     select date, count(*) as rows, count(distinct hour) as hours, median(excess_wait_min) as median_excess
     from base group by date
-), n as (select median(median_excess) as normal from d where hours >= 20)
+), n as (
+    select date, median(median_excess) over (order by date rows between unbounded preceding and 1 preceding) as normal
+    from d where hours >= 20
+)
 select d.*, d.hours >= 20 as full_day,
-       d.hours >= 20 and d.median_excess > 3 * greatest(n.normal, 0.1) as disrupted,
+       d.hours >= 20 and n.normal is not null and d.median_excess > 3 * greatest(n.normal, 0.1) as disrupted,
        n.normal as normal_median
-from d, n
+from d left join n using (date)
 order by date;
 
 create or replace temp table features as
