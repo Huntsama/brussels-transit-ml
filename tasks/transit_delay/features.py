@@ -24,7 +24,7 @@ COMPACT = {
     "stop_id": None, "line_id": None, "mode": None, "hour": None, "date": None,
     "hod": "TINYINT", "dow": "TINYINT", "disrupted": None,
     "scheduled_wait_min": "FLOAT", "excess_wait_min": "FLOAT", "prev_hour_ewt": "FLOAT",
-    "prev_days_same_hod_ewt": "FLOAT", "city_prev_ewt": "FLOAT", "no2_prev": "FLOAT", "load_prev": "FLOAT",
+    "prev_days_same_hod_ewt": "FLOAT", "prev_days_same_hod_median": "FLOAT", "city_prev_ewt": "FLOAT", "no2_prev": "FLOAT", "load_prev": "FLOAT",
 }
 
 

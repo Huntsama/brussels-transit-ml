@@ -1,7 +1,7 @@
 # transit_delay pipeline settings: features.py -> train.py -> evaluate.py -> backtest.py (all read this file)
 target: excess_wait_min
 features: [stop_id, line_id, mode, hod, dow, scheduled_wait_min,
-           prev_hour_ewt, prev_days_same_hod_ewt, city_prev_ewt, no2_prev, load_prev]
+           prev_hour_ewt, prev_days_same_hod_ewt, prev_days_same_hod_median, city_prev_ewt, no2_prev, load_prev]
 city_features: [city_prev_ewt, no2_prev, load_prev]   # dropped for "LightGBM without air/grid/city features"
 categorical: [stop_id, line_id, mode]
 

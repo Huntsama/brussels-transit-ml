@@ -106,15 +106,16 @@ def synthetic(tmp_path, values=None):
     return sql_features(tmp_path / "slh.parquet", tmp_path / "city.parquet")[1], df
 
 
-def test_past_mean_uses_only_earlier_normal_days(tmp_path):
+def test_past_mean_and_median_use_only_earlier_normal_days(tmp_path):
     got, raw = synthetic(tmp_path)
     got = got.sort_values(KEY).reset_index(drop=True)
     assert sorted(got.loc[got.disrupted, "date"].astype(str).unique()) == ["2026-03-04"]  # day 3 found by the median rule
     for _, r in got.sample(150, random_state=0).iterrows():
         same = got[(got.stop_id == r.stop_id) & (got.line_id == r.line_id) & (got.hod == r.hod)
                    & (got.hour < r.hour) & ~got.disrupted]
-        want = same["excess_wait_min"].mean() if len(same) else np.nan
-        assert (np.isnan(want) and np.isnan(r.prev_days_same_hod_ewt)) or abs(want - r.prev_days_same_hod_ewt) < 1e-9
+        for col, agg in [("prev_days_same_hod_ewt", "mean"), ("prev_days_same_hod_median", "median")]:
+            want = same["excess_wait_min"].agg(agg) if len(same) else np.nan
+            assert (np.isnan(want) and np.isnan(r[col])) or abs(want - r[col]) < 1e-9, col
     # the hour after the missing one has no previous-hour value
     gap = pd.Timestamp("2026-03-01 23:00") + pd.Timedelta(hours=101)
     assert np.isnan(got.loc[(got.line_id == "L1") & (got.hour == gap), "prev_hour_ewt"]).all()
@@ -134,10 +135,11 @@ def test_changing_the_future_changes_no_feature_of_the_past(tmp_path):
     before, after = aligned(before, after)
     assert (before.disrupted.values == after.disrupted.values).all()
     past = before.hour < last_day
-    for c in ["prev_hour_ewt", "prev_days_same_hod_ewt", "city_prev_ewt"]:
+    for c in ["prev_hour_ewt", "prev_days_same_hod_ewt", "prev_days_same_hod_median", "city_prev_ewt"]:
         np.testing.assert_array_equal(before.loc[past, c].values, after.loc[past, c].values)
     # a row's own target is never inside its own history either
-    np.testing.assert_array_equal(before["prev_days_same_hod_ewt"].values, after["prev_days_same_hod_ewt"].values)
+    for c in ["prev_days_same_hod_ewt", "prev_days_same_hod_median"]:
+        np.testing.assert_array_equal(before[c].values, after[c].values)
 
 
 def test_later_days_never_change_which_past_days_are_disrupted(tmp_path):
@@ -151,5 +153,5 @@ def test_later_days_never_change_which_past_days_are_disrupted(tmp_path):
     past = before.hour < cut
     assert sorted(before.loc[before.disrupted, "date"].astype(str).unique()) == ["2026-03-04"]
     np.testing.assert_array_equal(before.loc[past, "disrupted"].values, after.loc[past, "disrupted"].values)
-    for c in ["prev_hour_ewt", "prev_days_same_hod_ewt", "city_prev_ewt"]:
+    for c in ["prev_hour_ewt", "prev_days_same_hod_ewt", "prev_days_same_hod_median", "city_prev_ewt"]:
         np.testing.assert_array_equal(before.loc[past, c].values, after.loc[past, c].values)

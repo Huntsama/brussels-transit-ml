@@ -46,12 +46,17 @@ with clean as (
            -- (= mlkit.past_mean: avg of NULLs is NULL when there is no history yet)
            avg(case when not disrupted then excess_wait_min end) over (
                partition by stop_id, line_id, hod order by hour
-               rows between unbounded preceding and 1 preceding) as prev_days_same_hod_ewt
+               rows between unbounded preceding and 1 preceding) as prev_days_same_hod_ewt,
+           -- the same history as a median (the target is scored with MAE, which the median minimises)
+           median(case when not disrupted then excess_wait_min end) over (
+               partition by stop_id, line_id, hod order by hour
+               rows between unbounded preceding and 1 preceding) as prev_days_same_hod_median
     from clean
     window w_sl as (partition by stop_id, line_id order by hour)
 )
 select l.stop_id, l.line_id, l.mode, l.hour, l.date, l.hod, l.dow, l.disrupted,
        l.scheduled_wait_min, l.excess_wait_min, l.prev_hour_ewt, l.prev_days_same_hod_ewt,
+       l.prev_days_same_hod_median,
        -- the whole city one hour earlier (raw city table, not limited to full days)
        c.excess_wait_min as city_prev_ewt, c.no2 as no2_prev, c.load_mw as load_prev
 from lagged l
