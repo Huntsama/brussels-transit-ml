@@ -91,6 +91,15 @@ Design, trade-offs, costs and setup steps: [`docs/DESIGN.md`](DESIGN.md). Archit
 | `../.github/workflows/ci.yml` | Tests on every push; images to ghcr.io on main |
 | `src/mlkit.py` + `infra/main.tf` | MLOps: MLflow tracking, model registry with a champion/challenger gate, weekly retraining job on Databricks |
 
+Run locally:
+
+| What | Command |
+|---|---|
+| Live status demo (one reading, ~1 s) | `uv run python demo/live_demo.py` |
+| The API | `cd api && uv run --no-project --with fastapi,uvicorn,httpx uvicorn app:app` → 127.0.0.1:8000/docs |
+| MLflow UI | `uv run mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db` → 127.0.0.1:5000 |
+| Tests | `uv run pytest -q tests` and `cd api && pytest -q` |
+
 ## How the ML work is organised
 
 ```
@@ -129,7 +138,7 @@ Run one task end to end (CPU is enough): `bash run.sh grid_load` or `bash run.sh
 <task>` skips `get_data.py` (use it when the Parquet files were copied in by hand). Tests: `uv run pytest -q tests`.
 Colab: `grid_load` as before (open `outputs/grid_load/notebook.ipynb`, upload `src/mlkit.py` and the data files when
 asked). `transit_delay` no longer runs from the notebook alone: clone the repo in Colab, put the two Parquet files in
-`data/transit_delay/` and run `pip install uv && FETCH=0 bash run.sh transit_delay` (not tried yet).
+`data/transit_delay/` and run `pip install uv && FETCH=0 bash run.sh transit_delay`.
 
 | Task | Question | Data | Status |
 |---|---|---|---|
