@@ -256,6 +256,10 @@ display(Markdown((OUT / "backtest.md").read_text()))
 # %% [markdown]
 # ## 10. What we found (run of 15 Nov 2026, data 10 Oct to 14 Nov)
 #
+# *Kept as the record of that run. Since 1 Dec the best simple rule is the better of the average and the median per
+# stop, line and hour (the median wins, as the model is trained on absolute error), disrupted days are judged against
+# earlier days only, and the current numbers are in the README and `outputs/transit_delay/backtest.md`.*
+#
 # **Data.** 1,729,314 stop-line-hours, 1,894 stops, 89 lines, no missing values. 35 full days (Fri 16 Oct and
 # today, Sun 15 Nov, are partial and left out); one disrupted day (Mon 12 Oct: median excess wait 4.44 min against
 # a normal 0.34 min), kept out of training. 361 glitch values clipped (0.02%). 1,659,005 rows in the model table.
