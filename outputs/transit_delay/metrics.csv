@@ -1,7 +1,7 @@
 ,mae_min
-LightGBM without air/grid/city features,0.8947
-LightGBM,0.8975
-Median per stop/line/hour of day,0.9573
-Average per stop/line/hour of day,0.9791
-Always 0 (trust the timetable),1.2084
-Same as one hour ago,1.3093
+LightGBM without air/grid/city features,0.8774
+LightGBM,0.8815
+Median per stop/line/hour of day,0.9396
+Average per stop/line/hour of day,0.9614
+Always 0 (trust the timetable),1.1959
+Same as one hour ago,1.2935
