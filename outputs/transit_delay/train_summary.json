@@ -1,28 +1,28 @@
 {
-  "snapshot_id": "1bee4be97f8c25e4_2026-10-09T22_2026-12-14T19",
-  "git_commit": "93be19b",
+  "snapshot_id": "4ca687a28cf22bb8_2026-10-09T22_2026-12-21T11",
+  "git_commit": "0f26e92",
   "train_days": [
     "2026-10-10",
-    "2026-11-25"
+    "2026-12-01"
   ],
   "val_days": [
-    "2026-11-26",
-    "2026-11-27"
+    "2026-12-02",
+    "2026-12-03"
   ],
   "test_days": [
-    "2026-11-28",
-    "2026-12-13"
+    "2026-12-04",
+    "2026-12-20"
   ],
   "rows": {
-    "train": 2647157,
-    "val": 120001,
-    "test": 909076
+    "train": 2950671,
+    "val": 121638,
+    "test": 1032887
   },
   "models": {
     "LightGBM": {
-      "trees": 1194,
-      "fit_seconds": 220,
-      "val_mae": 0.9511309500999179,
+      "trees": 1990,
+      "fit_seconds": 396,
+      "val_mae": 0.7819259929597849,
       "features": [
         "stop_id",
         "line_id",
@@ -39,9 +39,9 @@
       ]
     },
     "LightGBM without air/grid/city features": {
-      "trees": 1971,
-      "fit_seconds": 333,
-      "val_mae": 0.9513487604169312,
+      "trees": 2000,
+      "fit_seconds": 422,
+      "val_mae": 0.781644925464949,
       "features": [
         "stop_id",
         "line_id",
@@ -55,7 +55,7 @@
       ]
     }
   },
-  "registered": "LightGBM",
+  "registered": "LightGBM without air/grid/city features",
   "baselines": [
     "Always 0 (trust the timetable)",
     "Average per stop/line/hour of day",

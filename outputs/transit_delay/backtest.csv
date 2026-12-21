@@ -1,25 +1,25 @@
 fold,test_start,test_end,train_days,model,mae
-1,2026-12-07,2026-12-13,53,Always 0 (trust the timetable),1.225
-1,2026-12-07,2026-12-13,53,Average per stop/line/hour of day,0.9612
-1,2026-12-07,2026-12-13,53,Same as one hour ago,1.3116
-1,2026-12-07,2026-12-13,53,Median per stop/line/hour of day,0.9388
-1,2026-12-07,2026-12-13,53,LightGBM,0.8872
-1,2026-12-07,2026-12-13,53,LightGBM without air/grid/city features,0.8865
-2,2026-11-29,2026-12-06,46,Always 0 (trust the timetable),1.169
-2,2026-11-29,2026-12-06,46,Average per stop/line/hour of day,0.944
-2,2026-11-29,2026-12-06,46,Same as one hour ago,1.2732
-2,2026-11-29,2026-12-06,46,Median per stop/line/hour of day,0.9187
-2,2026-11-29,2026-12-06,46,LightGBM,0.8587
-2,2026-11-29,2026-12-06,46,LightGBM without air/grid/city features,0.8559
-3,2026-11-21,2026-11-28,39,Always 0 (trust the timetable),1.2519
-3,2026-11-21,2026-11-28,39,Average per stop/line/hour of day,1.0196
-3,2026-11-21,2026-11-28,39,Same as one hour ago,1.3527
-3,2026-11-21,2026-11-28,39,Median per stop/line/hour of day,1.0019
-3,2026-11-21,2026-11-28,39,LightGBM,0.9421
-3,2026-11-21,2026-11-28,39,LightGBM without air/grid/city features,0.939
-4,2026-11-14,2026-11-20,32,Always 0 (trust the timetable),1.2213
-4,2026-11-14,2026-11-20,32,Average per stop/line/hour of day,0.9864
-4,2026-11-14,2026-11-20,32,Same as one hour ago,1.3133
-4,2026-11-14,2026-11-20,32,Median per stop/line/hour of day,0.9695
-4,2026-11-14,2026-11-20,32,LightGBM,0.9159
-4,2026-11-14,2026-11-20,32,LightGBM without air/grid/city features,0.9082
+1,2026-12-14,2026-12-20,60,Always 0 (trust the timetable),1.2159
+1,2026-12-14,2026-12-20,60,Average per stop/line/hour of day,0.9417
+1,2026-12-14,2026-12-20,60,Same as one hour ago,1.2841
+1,2026-12-14,2026-12-20,60,Median per stop/line/hour of day,0.9199
+1,2026-12-14,2026-12-20,60,LightGBM,0.8595
+1,2026-12-14,2026-12-20,60,LightGBM without air/grid/city features,0.8583
+2,2026-12-07,2026-12-13,53,Always 0 (trust the timetable),1.225
+2,2026-12-07,2026-12-13,53,Average per stop/line/hour of day,0.9612
+2,2026-12-07,2026-12-13,53,Same as one hour ago,1.3116
+2,2026-12-07,2026-12-13,53,Median per stop/line/hour of day,0.9388
+2,2026-12-07,2026-12-13,53,LightGBM,0.8869
+2,2026-12-07,2026-12-13,53,LightGBM without air/grid/city features,0.887
+3,2026-11-29,2026-12-06,46,Always 0 (trust the timetable),1.169
+3,2026-11-29,2026-12-06,46,Average per stop/line/hour of day,0.944
+3,2026-11-29,2026-12-06,46,Same as one hour ago,1.2732
+3,2026-11-29,2026-12-06,46,Median per stop/line/hour of day,0.9187
+3,2026-11-29,2026-12-06,46,LightGBM,0.8583
+3,2026-11-29,2026-12-06,46,LightGBM without air/grid/city features,0.8558
+4,2026-11-21,2026-11-28,39,Always 0 (trust the timetable),1.2519
+4,2026-11-21,2026-11-28,39,Average per stop/line/hour of day,1.0196
+4,2026-11-21,2026-11-28,39,Same as one hour ago,1.3527
+4,2026-11-21,2026-11-28,39,Median per stop/line/hour of day,1.0019
+4,2026-11-21,2026-11-28,39,LightGBM,0.942
+4,2026-11-21,2026-11-28,39,LightGBM without air/grid/city features,0.9394
